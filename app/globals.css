@@ -1,13 +1,16 @@
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f7f7f5;
+  --foreground: #1a1a1a;
+  --card: #ffffff;
+  --border: #e3e3e0;
+  --muted: #6b6b68;
+  --brand: #1f6f50;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
 }
 
 html,
@@ -19,24 +22,243 @@ body {
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 a {
   color: inherit;
-  text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
+/* Layout */
+
+.page {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 24px 16px 48px;
+}
+
+.pageInner {
+  width: 100%;
+  max-width: 480px;
+}
+
+.heading {
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.subheading {
+  text-align: center;
+  color: var(--muted);
+  margin-top: 4px;
+  margin-bottom: 24px;
+}
+
+/* Progress dots */
+
+.progress {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.progressDot {
+  height: 6px;
+  width: 28px;
+  border-radius: 3px;
+  background: var(--border);
+}
+
+.progressDot.filled {
+  background: var(--brand);
+}
+
+/* Form card */
+
+.form {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+fieldset {
+  border: none;
+}
+
+legend {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+  padding: 0;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-bottom: 12px;
+}
+
+/* Option grid (project type) */
+
+.optionGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.optionCard {
+  padding: 16px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.optionCard.selected {
+  border-color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 10%, white);
+  color: var(--brand);
+}
+
+/* Option list (single column choices) */
+
+.optionList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.optionRow {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.optionRow.selected {
+  border-color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 10%, white);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+/* Text inputs */
+
+.textInput {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  font-size: 1rem;
+  margin-bottom: 10px;
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.textInput:focus {
+  outline: 2px solid var(--brand);
+}
+
+.textArea {
+  resize: vertical;
+  font-family: inherit;
+  margin-top: 12px;
+}
+
+.honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+/* Photo upload */
+
+.photoPreview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.photoChip {
+  font-size: 0.85rem;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 10px;
+}
+
+/* Buttons */
+
+.navRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.btnPrimary {
+  background: var(--brand);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 14px 20px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex: 1;
+  text-align: center;
+  display: inline-block;
+}
+
+.btnPrimary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btnSecondary {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 20px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.errorText {
+  color: #b42318;
+  margin-top: 12px;
+  font-size: 0.9rem;
+}
+
+/* Result screen */
+
+.resultScreen {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.resultScreen h2 {
+  font-size: 1.3rem;
+  margin-bottom: 12px;
+}
+
+.resultScreen p {
+  color: var(--muted);
+  margin-bottom: 20px;
 }
