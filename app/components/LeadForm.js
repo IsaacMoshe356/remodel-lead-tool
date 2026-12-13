@@ -34,6 +34,7 @@ export default function LeadForm({ client }) {
   const [projectType, setProjectType] = useState("");
   const [photos, setPhotos] = useState([]);
   const [description, setDescription] = useState("");
+  const [ownsHome, setOwnsHome] = useState("");
   const [timeline, setTimeline] = useState("");
   const [budgetFit, setBudgetFit] = useState("");
   const [budgetRangeLabel, setBudgetRangeLabel] = useState("");
@@ -61,7 +62,16 @@ export default function LeadForm({ client }) {
 
   // The budget-fit step only appears for project types that have a typical
   // price range configured (see config file).
-  const steps = ["project", "photos", "timeline", ...(hasPriceRange ? ["budget"] : []), "decision", "zip", "contact"];
+  const steps = [
+    "project",
+    "photos",
+    "ownsHome",
+    "timeline",
+    ...(hasPriceRange ? ["budget"] : []),
+    "decision",
+    "zip",
+    "contact",
+  ];
   const currentKey = steps[step];
   const isLastStep = step === steps.length - 1;
 
@@ -82,6 +92,10 @@ export default function LeadForm({ client }) {
     switch (currentKey) {
       case "project":
         return !!projectType;
+      case "photos":
+        return description.trim().length > 0;
+      case "ownsHome":
+        return !!ownsHome;
       case "timeline":
         return !!timeline;
       case "budget":
@@ -105,6 +119,7 @@ export default function LeadForm({ client }) {
       const formData = new FormData();
       formData.set("projectType", projectType);
       formData.set("description", description.trim());
+      formData.set("ownsHome", ownsHome);
       formData.set("timeline", timeline);
       if (hasPriceRange) {
         formData.set("budgetFit", budgetFit);
@@ -179,11 +194,19 @@ export default function LeadForm({ client }) {
 
       {currentKey === "photos" && (
         <fieldset>
-          <legend>Tell us more about the space (optional)</legend>
+          <legend>What would you like done?</legend>
           <p className="hint">
-            Photos and a short description help {client.businessName} prepare for your consultation.
-            They&apos;re only used to put together your brief and aren&apos;t kept afterward.
+            A few sentences is enough — this is required. Photos are optional but help{" "}
+            {client.businessName} prepare for your consultation. Neither is kept after your brief is sent.
           </p>
+          <textarea
+            className="textInput textArea"
+            value={description}
+            onChange={(e) => setDescription(e.target.value.slice(0, 500))}
+            placeholder="e.g. We want to open up the layout and replace the cabinets and counters..."
+            rows={4}
+            maxLength={500}
+          />
           <input type="file" accept="image/*" multiple onChange={handlePhotoChange} />
           {photos.length > 0 && (
             <div className="photoPreview">
@@ -194,14 +217,20 @@ export default function LeadForm({ client }) {
               ))}
             </div>
           )}
-          <textarea
-            className="textInput textArea"
-            value={description}
-            onChange={(e) => setDescription(e.target.value.slice(0, 500))}
-            placeholder="e.g. We want to open up the layout and replace the cabinets and counters..."
-            rows={4}
-            maxLength={500}
-          />
+        </fieldset>
+      )}
+
+      {currentKey === "ownsHome" && (
+        <fieldset>
+          <legend>Do you own the home?</legend>
+          <div className="optionList">
+            <button type="button" className={`optionRow ${ownsHome === "yes" ? "selected" : ""}`} onClick={() => setOwnsHome("yes")}>
+              Yes
+            </button>
+            <button type="button" className={`optionRow ${ownsHome === "no" ? "selected" : ""}`} onClick={() => setOwnsHome("no")}>
+              No
+            </button>
+          </div>
         </fieldset>
       )}
 

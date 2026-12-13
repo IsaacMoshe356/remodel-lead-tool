@@ -55,6 +55,7 @@ You need three accounts. Each takes a couple of minutes.
      client_id text,
      project_type text,
      description text,
+     owns_home text,
      grade text,
      timeline text,
      budget_fit text,

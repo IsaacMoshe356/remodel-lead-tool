@@ -24,6 +24,7 @@ export async function POST(request) {
   const answers = {
     projectType: formData.get("projectType"),
     description: formData.get("description") || "",
+    ownsHome: formData.get("ownsHome"),
     timeline: formData.get("timeline"),
     budgetFit: formData.get("budgetFit") || null, // null when the project type has no price range (e.g. "Other")
     budgetRangeLabel: formData.get("budgetRangeLabel") || null,
@@ -34,7 +35,17 @@ export async function POST(request) {
     email: formData.get("email"),
   };
 
-  const requiredFields = ["projectType", "timeline", "decisionMaker", "zip", "name", "phone", "email"];
+  const requiredFields = [
+    "projectType",
+    "description",
+    "ownsHome",
+    "timeline",
+    "decisionMaker",
+    "zip",
+    "name",
+    "phone",
+    "email",
+  ];
   const missing = requiredFields.filter((field) => !answers[field]);
   if (missing.length > 0) {
     return NextResponse.json({ error: `Missing required fields: ${missing.join(", ")}` }, { status: 400 });
@@ -94,6 +105,7 @@ export async function POST(request) {
       client_id: activeClient.id,
       project_type: answers.projectType,
       description: answers.description,
+      owns_home: answers.ownsHome,
       grade,
       timeline: answers.timeline,
       budget_fit: answers.budgetFit,
