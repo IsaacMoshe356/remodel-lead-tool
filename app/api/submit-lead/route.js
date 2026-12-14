@@ -2,11 +2,20 @@ import { NextResponse } from "next/server";
 import activeClient from "@/lib/activeClient";
 import { gradeLead } from "@/lib/grading";
 import { generateLeadSummary } from "@/lib/aiSummary";
+import { generateContractorEstimate } from "@/lib/contractorEstimate";
 import { sendBriefEmail } from "@/lib/sendBriefEmail";
+import { sendSms } from "@/lib/sendSms";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
 
 const MAX_PHOTOS = 3;
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024; // 8MB per photo
+
+function trackedBookingLink(leadId) {
+  // Wrapping the calendar link in our own redirect lets us record that a
+  // lead clicked through to book, before sending them on to the real
+  // calendar link. See app/api/track-click/[leadId]/route.js.
+  return leadId ? `/api/track-click/${leadId}` : activeClient.calendarLink;
+}
 
 export async function POST(request) {
   const formData = await request.formData();
@@ -78,13 +87,71 @@ export async function POST(request) {
     serviceAreaZips: activeClient.serviceAreaZips,
   });
 
+  // A "B" lead whose only problem is budget gets a shot at the interactive
+  // quoting-sliders tool before we send anything to the contractor — see
+  // app/api/adjust-lead/route.js for what happens when they finish with it.
+  const swapOptions = activeClient.budgetSwapOptions?.[answers.projectType];
+  const needsAdjustment = grade === "B" && answers.budgetFit === "higher" && !!swapOptions;
+
+  const supabase = getSupabaseServerClient();
+  let leadId = null;
+  try {
+    const { data, error } = await supabase
+      .from("leads")
+      .insert({
+        client_id: activeClient.id,
+        project_type: answers.projectType,
+        description: answers.description,
+        owns_home: answers.ownsHome,
+        grade,
+        timeline: answers.timeline,
+        budget_fit: answers.budgetFit,
+        decision_maker: answers.decisionMaker,
+        zip: answers.zip,
+        name: answers.name,
+        phone: answers.phone,
+        email: answers.email,
+        brief_sent: false,
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    leadId = data.id;
+  } catch (err) {
+    console.error("Failed to log lead to Supabase:", err);
+  }
+
+  if (needsAdjustment && leadId) {
+    return NextResponse.json({ grade, needsAdjustment: true, leadId });
+  }
+
   // The AI summary and the email are the two steps most likely to fail
   // (missing/invalid API key, service outage, etc). If either throws, we
   // still want the homeowner to see a clean error message instead of a
   // crashed page, so this is wrapped in its own try/catch.
   try {
     const summaryText = await generateLeadSummary({ answers, projectTypeLabel, photoFiles });
-    await sendBriefEmail({ client: activeClient, grade, answers, projectTypeLabel, summaryText, photoFiles });
+    const contractorEstimateNote = await generateContractorEstimate({
+      answers,
+      projectTypeLabel,
+      priceRange: projectTypeConfig,
+    });
+    await sendBriefEmail({
+      client: activeClient,
+      grade,
+      answers,
+      projectTypeLabel,
+      summaryText,
+      photoFiles,
+      contractorEstimateNote,
+    });
+
+    if (grade === "A") {
+      await sendSms({
+        to: activeClient.contractorPhone,
+        body: `New A-lead: ${answers.name} (${answers.phone}) — ${projectTypeLabel}. Action needed: check your email for the full brief and reach out.`,
+      });
+    }
   } catch (err) {
     console.error("Failed to generate summary or send brief email:", err);
     return NextResponse.json(
@@ -93,36 +160,15 @@ export async function POST(request) {
     );
   }
 
-  // Log the submission for later reporting. Photos are intentionally not saved.
-  // Don't fail the homeowner's submission just because logging failed — the
-  // email brief already went out, which matters more. Just log it.
-  // Note: supabase-js returns errors in an `error` field rather than
-  // throwing, so that field must be checked explicitly — a try/catch alone
-  // would silently miss a failed insert.
-  try {
-    const supabase = getSupabaseServerClient();
-    const { error } = await supabase.from("leads").insert({
-      client_id: activeClient.id,
-      project_type: answers.projectType,
-      description: answers.description,
-      owns_home: answers.ownsHome,
-      grade,
-      timeline: answers.timeline,
-      budget_fit: answers.budgetFit,
-      decision_maker: answers.decisionMaker,
-      zip: answers.zip,
-      name: answers.name,
-      phone: answers.phone,
-      email: answers.email,
-    });
-    if (error) throw error;
-  } catch (err) {
-    console.error("Failed to log lead to Supabase:", err);
+  if (leadId) {
+    const { error } = await supabase.from("leads").update({ brief_sent: true }).eq("id", leadId);
+    if (error) console.error("Failed to mark brief_sent:", error);
   }
 
   return NextResponse.json({
     grade,
-    calendarLink: activeClient.calendarLink,
+    calendarLink: trackedBookingLink(leadId),
     planningGuideMessage: activeClient.planningGuideMessage,
+    leadId,
   });
 }

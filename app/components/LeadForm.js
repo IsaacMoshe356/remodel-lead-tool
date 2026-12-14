@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import AdjustmentTool from "./AdjustmentTool";
 
 const PROJECT_TYPES = [
   { value: "kitchen", label: "Kitchen" },
@@ -149,8 +150,20 @@ export default function LeadForm({ client }) {
     }
   }
 
+  if (result && result.needsAdjustment) {
+    return (
+      <AdjustmentTool
+        client={client}
+        leadId={result.leadId}
+        projectType={projectType}
+        assumedOverBudgetGap={client.assumedOverBudgetGap}
+        onComplete={(finalResult) => setResult(finalResult)}
+      />
+    );
+  }
+
   if (result) {
-    return <ResultScreen result={result} />;
+    return <ResultScreen result={result} client={client} />;
   }
 
   return (
@@ -168,14 +181,12 @@ export default function LeadForm({ client }) {
         autoComplete="off"
         aria-hidden="true"
       />
-      <div className="progress">
-        {steps.map((_, i) => (
-          <div key={i} className={`progressDot ${i <= step ? "filled" : ""}`} />
-        ))}
+      <div className="progressTrack">
+        <div className="progressFill" style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
       </div>
 
       {currentKey === "project" && (
-        <fieldset>
+        <fieldset key={currentKey} className="stepContent">
           <legend>What type of project is this?</legend>
           <div className="optionGrid">
             {PROJECT_TYPES.map((opt) => (
@@ -193,7 +204,7 @@ export default function LeadForm({ client }) {
       )}
 
       {currentKey === "photos" && (
-        <fieldset>
+        <fieldset className="stepContent">
           <legend>What would you like done?</legend>
           <p className="hint">
             A few sentences is enough — this is required. Photos are optional but help{" "}
@@ -221,7 +232,7 @@ export default function LeadForm({ client }) {
       )}
 
       {currentKey === "ownsHome" && (
-        <fieldset>
+        <fieldset className="stepContent">
           <legend>Do you own the home?</legend>
           <div className="optionList">
             <button type="button" className={`optionRow ${ownsHome === "yes" ? "selected" : ""}`} onClick={() => setOwnsHome("yes")}>
@@ -235,7 +246,7 @@ export default function LeadForm({ client }) {
       )}
 
       {currentKey === "timeline" && (
-        <fieldset>
+        <fieldset className="stepContent">
           <legend>What&apos;s your timeline?</legend>
           <div className="optionList">
             {TIMELINE_OPTIONS.map((opt) => (
@@ -253,7 +264,7 @@ export default function LeadForm({ client }) {
       )}
 
       {currentKey === "budget" && hasPriceRange && (
-        <fieldset>
+        <fieldset className="stepContent">
           <legend>
             {priceRange.label}s with {client.businessName} usually run {formatK(priceRange.low)}–{formatK(priceRange.high)}.
             What&apos;s your budget range?
@@ -277,7 +288,7 @@ export default function LeadForm({ client }) {
       )}
 
       {currentKey === "decision" && (
-        <fieldset>
+        <fieldset className="stepContent">
           <legend>Who&apos;s involved in this decision?</legend>
           <div className="optionList">
             {DECISION_MAKER_OPTIONS.map((opt) => (
@@ -295,7 +306,7 @@ export default function LeadForm({ client }) {
       )}
 
       {currentKey === "zip" && (
-        <fieldset>
+        <fieldset className="stepContent">
           <legend>What&apos;s your zip code?</legend>
           <input
             type="text"
@@ -310,7 +321,7 @@ export default function LeadForm({ client }) {
       )}
 
       {currentKey === "contact" && (
-        <fieldset>
+        <fieldset className="stepContent">
           <legend>Last step — how should we reach you?</legend>
           <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" className="textInput" />
           <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone number" className="textInput" />
@@ -341,7 +352,7 @@ export default function LeadForm({ client }) {
   );
 }
 
-function ResultScreen({ result }) {
+function ResultScreen({ result, client }) {
   const isGoodLead = result.grade === "A" || result.grade === "B";
   return (
     <div className="resultScreen">
@@ -357,8 +368,72 @@ function ResultScreen({ result }) {
         <>
           <h2>Thanks for sharing your project!</h2>
           <p>{result.planningGuideMessage}</p>
+          {(client.costGuideUrl || client.planningChecklistUrl) && (
+            <div className="guideLinks">
+              {client.costGuideUrl && (
+                <a href={client.costGuideUrl} target="_blank" rel="noreferrer" className="btnSecondary">
+                  What this really costs
+                </a>
+              )}
+              {client.planningChecklistUrl && (
+                <a href={client.planningChecklistUrl} target="_blank" rel="noreferrer" className="btnSecondary">
+                  Planning checklist
+                </a>
+              )}
+            </div>
+          )}
+          {result.leadId && <NurtureOptIn leadId={result.leadId} />}
         </>
       )}
+    </div>
+  );
+}
+
+function NurtureOptIn({ leadId }) {
+  const [emailOptin, setEmailOptin] = useState(false);
+  const [smsOptin, setSmsOptin] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  async function save() {
+    setSaving(true);
+    try {
+      await fetch("/api/set-nurture-optin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leadId, emailOptin, smsOptin }),
+      });
+      setSaved(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (saved) {
+    return (
+      <p className="hint">
+        Great — we&apos;ll check in down the road. Every message includes an easy way to stop anytime.
+      </p>
+    );
+  }
+
+  return (
+    <div className="nurtureBox">
+      <p className="hint">Want us to check in when you&apos;re ready?</p>
+      <label className="checkboxRow">
+        <input type="checkbox" checked={emailOptin} onChange={(e) => setEmailOptin(e.target.checked)} /> Email me
+      </label>
+      <label className="checkboxRow">
+        <input type="checkbox" checked={smsOptin} onChange={(e) => setSmsOptin(e.target.checked)} /> Text me
+      </label>
+      <button
+        type="button"
+        className="btnPrimary"
+        disabled={saving || (!emailOptin && !smsOptin)}
+        onClick={save}
+      >
+        {saving ? "Saving..." : "Keep me posted"}
+      </button>
     </div>
   );
 }

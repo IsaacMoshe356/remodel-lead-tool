@@ -63,7 +63,15 @@ You need three accounts. Each takes a couple of minutes.
      zip text,
      name text,
      phone text,
-     email text
+     email text,
+     brief_sent boolean default false,
+     booking_clicked_at timestamp with time zone,
+     adjustments_summary text,
+     adjusted_savings integer,
+     email_optin boolean default false,
+     sms_optin boolean default false,
+     nurture_active boolean default false,
+     booking_confirmed_at timestamp with time zone
    );
 
    grant all on table leads to service_role;
