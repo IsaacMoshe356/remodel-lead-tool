@@ -58,9 +58,11 @@ const demoRemodelingCo = {
     "Thanks for sharing your project! Based on your answers, we think a bit more planning time could help before a consultation. We've put together a short guide on getting your project ready — we'll follow up by email soon.",
 
   // A downloadable "what this really costs" guide + planning checklist for
-  // C-grade leads. DEMO PLACEHOLDER — content not written yet; this just
-  // reserves the spot. Point these at real files/pages before launch.
-  costGuideUrl: null,
+  // C-grade leads. The cost guide is currently a single Kitchen-flavored
+  // doc shown to every project type (DEMO SIMPLIFICATION — a real launch
+  // would want one per project type). planningChecklistUrl still has no
+  // content yet.
+  costGuideUrl: "/guides/kitchen-cost-guide.docx",
   planningChecklistUrl: null,
 
   // ---------------------------------------------------------------------
